@@ -1,0 +1,29 @@
+steps:
+  - label: "Build tap-jira"
+    key: build
+    agents:
+      queue: "general-028"
+    plugins:
+      - docker#v5.13.0:
+          image: "registry.twilio.com/library/python/3.9:3.9"
+          volumes:
+            - "/run/secrets/pypi/pypirc:/root/.pypirc"
+    commands: |
+      echo \"--- Installing job creator remote and dependencies\"
+      pip install --upgrade pip
+      pip install -r requirements.txt
+
+      if [ "${RELEASE_VERSION}" ] || [ "${BUILDKITE_BRANCH}" = "main" ]; then
+        if [ "${RELEASE_VERSION}" ]; then
+          echo \"--- Setting version to ${RELEASE_VERSION} ---\"
+          sed -i "s/version=\"[^\"]*\"/version=\"${RELEASE_VERSION}\"/" setup.py
+        fi
+        echo \"--- Package/publish steps :python:\"
+        pip install twine
+        python setup.py sdist
+        TWINE_USERNAME=$(grep -A3 "\[twilio_pypi\]" /root/.pypirc | grep "username" | cut -d "=" -f 2 | tr -d ' ')
+        export TWINE_USERNAME
+        TWINE_PASSWORD=$(grep -A3 "\[twilio_pypi\]" /root/.pypirc | grep "password" | cut -d "=" -f 2 | tr -d ' ')
+        export TWINE_PASSWORD
+        twine upload --repository-url https://pypi.dev.twilio.com/packages/pypi dist/*
+      fi
