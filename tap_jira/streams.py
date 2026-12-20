@@ -217,9 +217,18 @@ class Issues(Stream):
 
     def _sync_from_bookmark(self, updated_bookmark, page_token_path, page_size, timezone):
         last_updated = Context.update_start_date_bookmark(updated_bookmark)
-        start_date = last_updated.astimezone(pytz.timezone(timezone)).strftime("%Y-%m-%d %H:%M")
+        tz = pytz.timezone(timezone)
+        start_date = last_updated.astimezone(tz).strftime("%Y-%m-%d %H:%M")
 
-        jql = "updated >= '{}' order by updated asc".format(start_date)
+        # Optional end_date bounds the window (exclusive), e.g. for backfills.
+        # JQL dates are interpreted in the Jira user's timezone, like start_date.
+        end_date = Context.config.get("end_date")
+        if end_date:
+            end_date = utils.strptime_to_utc(end_date).astimezone(tz).strftime("%Y-%m-%d %H:%M")
+            jql = "updated >= '{}' AND updated < '{}' order by updated asc".format(
+                start_date, end_date)
+        else:
+            jql = "updated >= '{}' order by updated asc".format(start_date)
         params = {"fields": "*all",
                   "expand": "changelog,transitions",
                   "jql": jql,

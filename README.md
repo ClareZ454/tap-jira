@@ -61,6 +61,13 @@ This tap:
    The `start_date` specifies the date at which the tap will begin pulling data
    (for those resources that support this).
 
+   Optional settings for the `issues` stream:
+   - `end_date` (e.g. `2026-12-18T00:00:00Z`): only pull issues updated before this
+     time (exclusive). Useful for bounded backfills. The bookmark will not advance
+     past it.
+   - `issues_page_size` (default `10`): issues per `/search/jql` request. Larger
+     pages can cause Jira to return 500 `TimeoutException`.
+
    For Basic Auth, the `base_url` is the URL where your Jira installation
    can be found. For example, it might look like:
    `https://mycompany.atlassian.net`.

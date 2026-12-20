@@ -5,6 +5,7 @@
   * Issues: on a 5xx, halve the page size and resume from the `updated` bookmark
   * Issues: use nextPageToken-only pagination; stop sending `startAt`/`validateQuery` to /search/jql
   * Log Jira's response body on HTTP errors
+  * Issues: optional `end_date` config bounds the JQL window (`updated < end_date`)
 
 ## 1.0.4
   * Updating fields stream schema name
